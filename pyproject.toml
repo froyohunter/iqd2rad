@@ -31,7 +31,7 @@ iqd2rad-encode = "iqd2rad.models.encode:main"
 
 [project.urls]
 Repository = "https://github.com/froyohunter/iqd2rad"
-Paper = "https://openreview.net/forum?id=4h8YJsubM1"
+Paper = "https://openreview.net/pdf?id=4h8YJsubM1"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/iqd2rad"]

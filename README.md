@@ -13,7 +13,7 @@ Ranking-Aware Distillation for Low-Bit Multimodal Retrieval**
 [Paper](https://openreview.net/pdf?id=4h8YJsubM1) ·
 [Project Page](https://froyohunter.github.io/iqd2rad/)
 
-![Paper teaser: storage–quality–speed trade-offs on MSR-VTT and MSVD.](docs/assets/teaser.png)
+![Paper teaser: storage–quality–speed trade-offs on MSR-VTT and MSVD.](https://raw.githubusercontent.com/froyohunter/iqd2rad/main/docs/assets/teaser.png)
 
 **Storage–quality–speed trade-off.** ODARD (RAD with online difficulty weighting)
 preserves retrieval quality with compact embeddings on MSR-VTT and MSVD.
@@ -35,17 +35,35 @@ The analyzer also accepts embeddings exported from other models.
 
 ## IQD analysis
 
-![IQD analysis: predictor correlations and ranking degradation across easy, medium, and hard samples.](docs/assets/iqd-analysis.png)
+![IQD analysis: predictor correlations and ranking degradation across easy, medium, and hard samples.](https://raw.githubusercontent.com/froyohunter/iqd2rad/main/docs/assets/iqd-analysis.png)
 
 **IQD is real but emergent.** Samples stratified by the online loss gap show
 recall drops from 2.7% (easy) to 57.4% (hard), a 21.3× disparity
 (Qwen3-VL, MSR-VTT, 128 dimensions, 2-bit).
-Use the [independent IQD analyzer](docs/iqd.md) with your own embeddings,
+Use the [independent IQD analyzer](https://github.com/froyohunter/iqd2rad/blob/main/docs/iqd.md) with your own embeddings,
 or start with the [synthetic example below](#try-the-analyzer-without-a-model-or-dataset).
 
 ## Install
 
-Use Python 3.11 or 3.12 in a separate environment. Install
+Use Python 3.11 or 3.12 in a separate environment. Install the package with pip:
+
+```bash
+python -m pip install iqd2rad
+# Optional plotting dependencies:
+python -m pip install 'iqd2rad[analysis]'
+# Qwen encoding and training dependencies:
+python -m pip install 'iqd2rad[train]'
+```
+
+The configuration recipes and example scripts below live in the repository.
+To use them, clone the repository and work from its root:
+
+```bash
+git clone https://github.com/froyohunter/iqd2rad.git
+cd iqd2rad
+```
+
+For the locked reference environment, install
 [uv](https://docs.astral.sh/uv/getting-started/installation/) (tested with 0.10.4),
 then synchronize from the committed dependency lock:
 
@@ -65,8 +83,8 @@ wandb login
 ```
 
 The lock records the release's direct and transitive package versions.
-See [environment provenance](docs/environment.md) for the relationship to the
-reference checkpoints, and [training setup](docs/training.md) for CUDA,
+See [environment provenance](https://github.com/froyohunter/iqd2rad/blob/main/docs/environment.md) for the relationship to the
+reference checkpoints, and [training setup](https://github.com/froyohunter/iqd2rad/blob/main/docs/training.md) for CUDA,
 Flash Attention and SDPA options.
 W&B logging is enabled by setting `wandb_project` in the training configuration.
 
@@ -84,7 +102,7 @@ This is a synthetic smoke example, not a paper result.
 
 ## Encode and evaluate your prepared data
 
-[Data preparation](docs/data.md) documents supported annotation formats and
+[Data preparation](https://github.com/froyohunter/iqd2rad/blob/main/docs/data.md) documents supported annotation formats and
 explicit split/query selection. Supply your own raw images/videos or extracted
 frames from the dataset providers, then prepare manifests with the supplied recipes:
 
@@ -130,11 +148,11 @@ every adapter and result.
   same ranges. Query vectors and relevance labels do not enter calibration.
 
 These protocols are separate because they answer different experimental
-questions. See [IQD analysis](docs/iqd.md) and [evaluation](docs/evaluation.md).
+questions. See [IQD analysis](https://github.com/froyohunter/iqd2rad/blob/main/docs/iqd.md) and [evaluation](https://github.com/froyohunter/iqd2rad/blob/main/docs/evaluation.md).
 
 ## Train the Qwen experiments
 
-[Training](docs/training.md) documents the a–f configurations, manifest paths,
+[Training](https://github.com/froyohunter/iqd2rad/blob/main/docs/training.md) documents the a–f configurations, manifest paths,
 ordinary `torchrun` execution, attention backend and optional public W&B logging.
 The two main recipes train on MSR-VTT and MSCOCO; the same manifest interface
 supports the paper's Flickr30k and ActivityNet training data.
@@ -173,7 +191,7 @@ straightforward; please describe the setting alongside any results you share.
 
 The Qwen model wrapper and preprocessing derive from
 [Qwen3-VL-Embedding](https://github.com/QwenLM/Qwen3-VL-Embedding).
-See [LICENSE](LICENSE) and [NOTICE](NOTICE) for the retained upstream attribution.
+See [LICENSE](https://github.com/froyohunter/iqd2rad/blob/main/LICENSE) and [NOTICE](https://github.com/froyohunter/iqd2rad/blob/main/NOTICE) for the retained upstream attribution.
 
 ## Citation
 

@@ -90,7 +90,7 @@ def main():
     try:
         from .qwen import QwenEncoder
     except ImportError as exc:
-        raise SystemExit("Qwen encoding needs the train extra: pip install -e '.[train]'") from exc
+        raise SystemExit("Qwen encoding needs the train extra: pip install 'iqd2rad[train]'") from exc
     encoder = QwenEncoder(
         args.base_model, revision=args.revision, adapter=args.adapter,
         adapter_revision=args.adapter_revision, processor_source=args.processor_source,

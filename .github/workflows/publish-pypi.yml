@@ -1,0 +1,87 @@
+name: Build and publish to PyPI
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the checked distributions to PyPI
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pypi-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - name: Build and check distributions
+        run: |
+          python -m pip install --upgrade build twine
+          python -m build
+          python -m twine check --strict dist/*
+      - name: Install and exercise the wheel outside the checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset PYTHONPATH
+          python -m venv "$RUNNER_TEMP/iqd2rad-smoke"
+          smoke_python="$RUNNER_TEMP/iqd2rad-smoke/bin/python"
+          smoke_bin="$RUNNER_TEMP/iqd2rad-smoke/bin"
+          wheels=("$GITHUB_WORKSPACE"/dist/*.whl)
+          test "${#wheels[@]}" -eq 1
+          "$smoke_python" -m pip install "${wheels[0]}"
+          cd "$RUNNER_TEMP"
+          "$smoke_python" - <<'PY'
+          import sys
+          from pathlib import Path
+          import iqd2rad
+          assert Path(iqd2rad.__file__).resolve().is_relative_to(Path(sys.prefix).resolve())
+          print("Installed wheel:", iqd2rad.__version__, iqd2rad.__file__)
+          PY
+          for command in iqd2rad-iqd iqd2rad-data iqd2rad-evaluate iqd2rad-encode iqd2rad-train; do
+            "$smoke_bin/$command" --help
+          done
+          "$smoke_python" "$GITHUB_WORKSPACE/examples/make_toy_embeddings.py" \
+            --output "$RUNNER_TEMP/iqd2rad-toy.npz"
+          "$smoke_bin/iqd2rad-iqd" --embeddings "$RUNNER_TEMP/iqd2rad-toy.npz" \
+            --output-dir "$RUNNER_TEMP/iqd2rad-toy-iqd" --dims 8,16 --bits 1,2,4,8 --k 5
+          "$smoke_bin/iqd2rad-evaluate" --embeddings "$RUNNER_TEMP/iqd2rad-toy.npz" \
+            --output "$RUNNER_TEMP/iqd2rad-toy-eval.json" \
+            --dims 8 16 --backends float sign sq2 sq4 sq8
+      - name: Preserve checked distributions
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: python-distributions
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    if: github.ref == 'refs/heads/main' && inputs.publish
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/iqd2rad/
+    permissions:
+      id-token: write
+    steps:
+      - name: Download checked distributions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: python-distributions
+          path: dist/
+      - name: Publish with PyPI Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
