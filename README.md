@@ -93,12 +93,89 @@ W&B logging is enabled by setting `wandb_project` in the training configuration.
 ```bash
 python examples/make_toy_embeddings.py --output outputs/toy.npz
 iqd2rad-iqd --embeddings outputs/toy.npz --output-dir outputs/toy-iqd \
-  --dims 8,16 --bits 1,2,4,8 --k 5 --plots
+  --dims 8,16 --bits 1,2,4,8 --k 5
 iqd2rad-evaluate --embeddings outputs/toy.npz --output outputs/toy-eval.json \
   --dims 8 16 --backends float sign sq2 sq4 sq8
 ```
 
 This is a synthetic smoke example, not a paper result.
+Add `--plots` to the analyzer command after installing `iqd2rad[analysis]`.
+
+## Use IQD and RAD with your own model
+
+### Analyze your embeddings
+
+Export your model's floating-point query and candidate embeddings to a NumPy
+archive. For each query, provide the row index of its positive in the candidate
+matrix. For PyTorch tensors, export NumPy arrays with
+`embeddings.detach().float().cpu().numpy()` before saving:
+
+```python
+import numpy as np
+
+np.savez_compressed(
+    "embeddings.npz",
+    query_embeddings=query_embeddings,          # [Nq, D]
+    candidate_embeddings=candidate_embeddings,  # [Nc, D]
+    correct_indices=correct_indices,             # integer [Nq]
+)
+```
+
+Both matrices must have the same embedding dimension. The analyzer uses one
+positive per query; build `correct_indices` from your annotations and candidate
+IDs. Choose prefix dimensions that fit your embeddings:
+
+```bash
+iqd2rad-iqd --embeddings embeddings.npz --output-dir outputs/my-model-iqd \
+  --dims 128,256 --bits 1,2,4,8 --k 10
+iqd2rad-evaluate --embeddings embeddings.npz --output outputs/my-model-eval.json \
+  --dims 128 256 --backends float sign sq2 sq4 sq8
+```
+
+See the [embedding input contract](https://github.com/froyohunter/iqd2rad/blob/main/docs/iqd.md#input-contract)
+for array validation and ground-truth mapping.
+
+### Train with the RAD loss
+
+The released loss accepts paired PyTorch embeddings and can be used in your
+own training loop. PyTorch is required; the reference environment uses
+`torch==2.7.1`.
+
+```python
+from iqd2rad.training.loss import RankingDistillLoss
+
+criterion = RankingDistillLoss(
+    arm="e",  # RAD; "f" enables online difficulty weighting
+    bit_levels=[2, 4, 8],
+    temperature=0.07,
+    distill_temperature=0.1,
+    distill_weight=0.5,
+).to(device)
+
+for step, batch in enumerate(train_loader):
+    optimizer.zero_grad(set_to_none=True)
+    visual, text = model(batch)  # differentiable [batch, dimension] tensors
+    metrics = criterion(
+        visual, text,
+        distill_scale=min(1.0, (step + 1) / 200),
+    )
+    metrics["loss"].backward()
+    optimizer.step()
+```
+
+Here `model`, `train_loader`, `optimizer`, and `device` are supplied by your
+training setup. Each batch must contain at least two pairs with matching tensor
+shapes, and row `i` in both tensors must be a positive pair. Pass unquantized
+embeddings with gradients enabled. The loss handles normalization, STE
+quantization, and detached float ranking targets internally; its returned
+`loss` includes the float and quantized contrastive objectives and ranking
+distillation.
+
+Negatives come from the batch passed to the loss, with no cross-device gather.
+The example uses the reference 200-step distillation warmup. Your training loop
+controls distributed execution and checkpoint saving; the
+[Qwen recipes below](#train-the-qwen-experiments) provide the complete reference
+training setup.
 
 ## Encode and evaluate your prepared data
 
