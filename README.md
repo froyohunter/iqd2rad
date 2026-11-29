@@ -10,7 +10,7 @@ Ranking-Aware Distillation for Low-Bit Multimodal Retrieval**
 
 <sup>†</sup> Corresponding author.
 
-[Paper](https://openreview.net/forum?id=4h8YJsubM1) *(coming soon)* ·
+[Paper](https://openreview.net/pdf?id=4h8YJsubM1) ·
 [Project Page](https://froyohunter.github.io/iqd2rad/)
 
 ![Paper teaser: storage–quality–speed trade-offs on MSR-VTT and MSVD.](docs/assets/teaser.png)
